@@ -19,4 +19,4 @@ jobs:
       - name: Syntax check
         run: python -m py_compile app.py backend/config.py backend/database.py backend/document_service.py backend/language_detector.py backend/tutor_engine.py backend/validators.py
       - name: Run automated tests
-        run: pytest -v
+        run: python -m pytest -v
