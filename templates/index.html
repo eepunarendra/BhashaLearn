@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BhashaLearn — Your Personal Multilingual AI Tutor</title>
+  <meta name="description" content="Learn anything in English, Telugu, or Hindi with BhashaLearn, your adaptive personal AI tutor powered by Sarvam AI." />
+  <meta name="theme-color" content="#0f6b5d" />
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}" />
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/icon.svg') }}" />
+
+  <!-- Multilingual typography: crisp English, Telugu, Devanagari & code fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- KaTeX CSS for mathematical notation -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+
+  <!-- Highlight.js CSS for code syntax highlighting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" crossorigin="anonymous" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">अ</div>
+        <div class="brand-text">
+          <div class="brand-name">BhashaLearn</div>
+          <div class="brand-tagline" data-i18n="tagline">Learn Anything in Your Own Language.</div>
+        </div>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+      </div>
+
+      <button id="new-session-btn" class="btn btn-primary btn-block new-session-btn">
+        <span aria-hidden="true">+</span>
+        <span data-i18n="new_lesson">New Lesson</span>
+      </button>
+
+      <nav class="nav-list" aria-label="Views">
+        <button class="nav-item active" data-view="tutor">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <span data-i18n="nav_tutor">AI Tutor</span>
+        </button>
+
+        <button class="nav-item" data-view="learning">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <span data-i18n="nav_learning">My Learning</span>
+        </button>
+
+        <button class="nav-item" data-view="quiz">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <span data-i18n="nav_quiz">Quiz &amp; Practice</span>
+        </button>
+
+        <button class="nav-item" data-view="progress">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
+          </span>
+          <span data-i18n="nav_progress">Progress</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title" data-i18n="recent_sessions">Recent Sessions</div>
+        <div id="recent-sessions-list" class="recent-sessions-list">
+          <div class="sidebar-empty" data-i18n="no_sessions_yet">Your study sessions will appear here.</div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-row">
+          <div style="flex:1;min-width:0">
+            <label class="field-label" for="ui-language-select" data-i18n="interface_language">Interface Language</label>
+            <select id="ui-language-select" class="select-control" aria-label="Interface Language">
+              <option value="en">English</option>
+              <option value="te">తెలుగు (Telugu)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+            </select>
+          </div>
+          <button id="theme-toggle-btn" type="button" class="theme-toggle-btn" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">🌙</button>
+        </div>
+
+        <div id="user-account-card" class="user-account-card" hidden>
+          <div class="user-account-info">
+            <strong id="sidebar-user-name">Student</strong>
+            <span id="sidebar-user-meta" class="lesson-card-meta"></span>
+          </div>
+          <button id="open-profile-btn" type="button" class="icon-btn" title="Profile & Account" aria-label="Profile and Account">⚙</button>
+        </div>
+
+        <div id="api-status-pill" class="api-status checking">
+          <span class="status-dot"></span>
+          <span id="api-status-text">Checking AI connection…</span>
+        </div>
+
+        <div class="legal-links">
+          <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+          <span>·</span>
+          <a href="/terms" target="_blank" rel="noopener">Terms</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-open-btn" class="icon-btn mobile-only" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-heading">
+            <h1 id="topbar-title" class="topbar-title">AI Tutor</h1>
+            <span id="session-subject-badge" class="pill pill-subtle" hidden></span>
+          </div>
+        </div>
+
+        <div id="tutor-controls" class="topbar-controls">
+          <div class="control-group">
+            <label for="response-language-select" class="control-label" data-i18n="reply_language">Reply</label>
+            <select id="response-language-select" class="select-compact" title="Choose the language for AI Tutor answers">
+              <option value="auto" data-i18n="lang_auto">Auto-detect</option>
+              <option value="en">English</option>
+              <option value="te">తెలుగు</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </div>
+
+          <button id="mark-complete-btn" class="btn btn-outline btn-sm" hidden>
+            <span id="mark-complete-icon">○</span>
+            <span id="mark-complete-text" data-i18n="mark_complete">Mark complete</span>
+          </button>
+
+          <button id="quiz-session-btn" class="btn btn-outline btn-sm" hidden>
+            <span data-i18n="quiz_this_topic">Quiz me</span>
+          </button>
+
+          <div id="export-menu-wrap" class="export-menu-wrap" hidden>
+            <button id="export-notes-btn" class="btn btn-outline btn-sm" type="button" aria-haspopup="true" aria-expanded="false">
+              <span data-i18n="export_notes">Export</span> ▾
+            </button>
+            <div id="export-dropdown" class="export-dropdown" hidden>
+              <button id="export-study-guide-btn" type="button" class="export-option" data-i18n="export_study_guide">Generate PDF Study Guide</button>
+              <button id="share-study-guide-btn" type="button" class="export-option">Create Shareable Link</button>
+              <button id="export-md-btn" type="button" class="export-option" data-i18n="export_md">Download Markdown (.md)</button>
+              <button id="export-pdf-btn" type="button" class="export-option" data-i18n="export_pdf">Print Chat / Save as PDF</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Global Toast / Alert Container -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <!-- VIEW 1: AI TUTOR CHAT -->
+      <section id="view-tutor" class="view active" aria-label="AI Tutor Chat">
+        <div id="chat-scroll-area" class="chat-scroll-area">
+          <!-- API Setup Notice (shown only when SARVAM_API_KEY is missing) -->
+          <div id="api-setup-banner" class="setup-banner" hidden>
+            <div class="setup-banner-icon" aria-hidden="true">⚙</div>
+            <div>
+              <strong data-i18n="setup_title">Sarvam AI API key not configured yet</strong>
+              <p data-i18n="setup_desc">
+                Copy <code>.env.example</code> to <code>.env</code>, add your <code>SARVAM_API_KEY</code>, and restart the server to start learning with Sarvam AI.
+              </p>
+            </div>
+          </div>
+
+          <!-- Welcome Screen -->
+          <div id="welcome-screen" class="welcome-screen">
+            <div class="welcome-hero">
+              <div class="welcome-badge" data-i18n="welcome_badge">Personal Multilingual AI Tutor</div>
+              <h2 class="welcome-title" data-i18n="welcome_title">What would you like to learn today?</h2>
+              <p class="welcome-subtitle" data-i18n="welcome_subtitle">
+                Ask any question in English, Telugu, Hindi, Tenglish, or Hinglish. I adapt each explanation to your level and guide you step by step.
+              </p>
+              <div class="feature-chips">
+                <span class="feature-chip">EN · తెలుగు · हिन्दी</span>
+                <span class="feature-chip" data-i18n="chip_adaptive">Adaptive Explanations</span>
+                <span class="feature-chip" data-i18n="chip_memory">Follow-up Memory</span>
+                <span class="feature-chip" data-i18n="chip_quiz">Practice Quizzes</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Messages Container -->
+          <div id="messages-container" class="messages-container" hidden></div>
+
+          <!-- Loading Indicator -->
+          <div id="typing-indicator" class="message-row assistant" hidden>
+            <div class="avatar avatar-tutor" aria-hidden="true">B</div>
+            <div class="message-card typing-card">
+              <div class="typing-dots" aria-label="Thinking">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="typing-label" data-i18n="thinking">BhashaLearn is preparing your lesson…</span>
+            </div>
+          </div>
+
+          <!-- Chat Error Banner -->
+          <div id="chat-error-banner" class="error-banner" role="alert" hidden>
+            <span id="chat-error-text"></span>
+            <button id="chat-error-dismiss" class="icon-btn" aria-label="Dismiss error">✕</button>
+          </div>
+        </div>
+
+        <!-- Quick Follow-Up Suggestions -->
+        <div id="followup-bar" class="followup-bar" hidden>
+          <button class="followup-chip" data-followup="Give me another simple example to understand this better." data-i18n="fu_example">Another example</button>
+          <button class="followup-chip" data-followup="Explain that in even simpler beginner-friendly words." data-i18n="fu_simpler">Explain simpler</button>
+          <button class="followup-chip" data-followup="Summarize the key points I should remember for an exam." data-i18n="fu_summary">Key takeaways</button>
+          <button class="followup-chip" data-action="regenerate" data-i18n="fu_regenerate">↻ Regenerate</button>
+          <button class="followup-chip" data-action="quiz" data-i18n="fu_quiz">Quiz me on this</button>
+        </div>
+
+        <!-- Message Composer -->
+        <div class="composer-wrapper">
+          <div id="attachment-strip" class="attachment-strip" hidden></div>
+          <form id="chat-form" class="composer" autocomplete="off">
+            <input id="file-upload-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden />
+            <button id="attach-btn" type="button" class="attach-btn" title="Attach PDF notes or an image (handwritten / textbook)" aria-label="Attach PDF or image">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <textarea
+              id="message-input"
+              class="composer-input"
+              rows="1"
+              maxlength="4000"
+              placeholder="Ask anything in English, తెలుగు, or हिन्दी…"
+              data-i18n-placeholder="input_placeholder"
+            ></textarea>
+            <button id="mic-btn" type="button" class="mic-btn" title="Ask using your voice (English, Telugu, Hindi)" aria-label="Record voice question">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+            <button id="stop-btn" type="button" class="stop-btn" title="Stop generating" aria-label="Stop generating" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+            <button id="send-btn" type="submit" class="send-btn" aria-label="Send message">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
+          <div class="composer-meta">
+            <span id="live-detect-badge" class="detect-badge" hidden></span>
+            <span class="composer-hint" data-i18n="composer_hint">Enter to send · Shift + Enter for new line</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: MY LEARNING -->
+      <section id="view-learning" class="view" hidden aria-label="My Learning">
+        <div class="page-container">
+          <div class="page-header">
+            <div>
+              <h2 class="page-title" data-i18n="learning_title">My Learning</h2>
+              <p class="page-subtitle" data-i18n="learning_subtitle">Resume saved lessons, organize subjects, and mark topics completed.</p>
+            </div>
+            <div class="filter-row">
+              <input id="learning-search" type="search" class="input-control" placeholder="Search lessons…" data-i18n-placeholder="search_lessons" />
+              <select id="learning-filter" class="select-control">
+                <option value="all" data-i18n="filter_all">All lessons</option>
+                <option value="active" data-i18n="filter_active">In progress</option>
+                <option value="completed" data-i18n="filter_completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="learning-grid" class="learning-grid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: QUIZ & PRACTICE -->
+      <section id="view-quiz" class="view" hidden aria-label="Quiz and Practice">
+        <div class="page-container">
+          <div class="page-header">
+            <div>
+              <h2 class="page-title" data-i18n="quiz_title">Quiz &amp; Practice Mode</h2>
+              <p class="page-subtitle" data-i18n="quiz_subtitle">Generate interactive MCQs and short-answer questions in English, Telugu, or Hindi.</p>
+            </div>
+          </div>
+
+          <div class="quiz-layout">
+            <!-- Quiz Generator Form -->
+            <div class="panel">
+              <h3 class="panel-title" data-i18n="quiz_create_title">Create a New Quiz</h3>
+              <form id="quiz-form" class="form-stack">
+                <div>
+                  <label class="field-label" for="quiz-topic-input" data-i18n="quiz_topic">Topic</label>
+                  <input id="quiz-topic-input" type="text" class="input-control" placeholder="e.g., Python Loops, Photosynthesis, Quadratic Equations" required />
+                </div>
+
+                <div>
+                  <label class="field-label" for="quiz-session-select" data-i18n="quiz_from_session">Based on a study session (optional)</label>
+                  <select id="quiz-session-select" class="select-control">
+                    <option value="">— Any topic —</option>
+                  </select>
+                </div>
+
+                <div class="form-row-2">
+                  <div>
+                    <label class="field-label" for="quiz-language-select" data-i18n="quiz_language">Quiz Language</label>
+                    <select id="quiz-language-select" class="select-control">
+                      <option value="auto">Auto-detect</option>
+                      <option value="en">English</option>
+                      <option value="te">తెలుగు (Telugu)</option>
+                      <option value="hi">हिन्दी (Hindi)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="field-label" for="quiz-type-select" data-i18n="quiz_type">Question Type</label>
+                    <select id="quiz-type-select" class="select-control">
+                      <option value="mcq">Multiple Choice (MCQ)</option>
+                      <option value="short">Short Answer</option>
+                      <option value="mixed">Mixed (MCQ + Short)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div>
+                    <label class="field-label" for="quiz-difficulty-select" data-i18n="quiz_difficulty">Difficulty</label>
+                    <select id="quiz-difficulty-select" class="select-control">
+                      <option value="easy">Easy</option>
+                      <option value="medium" selected>Medium</option>
+                      <option value="hard">Hard</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="field-label" for="quiz-count-select" data-i18n="quiz_count">Questions</label>
+                    <select id="quiz-count-select" class="select-control">
+                      <option value="3">3 questions</option>
+                      <option value="5" selected>5 questions</option>
+                      <option value="8">8 questions</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button id="generate-quiz-btn" type="submit" class="btn btn-primary btn-block">
+                  <span data-i18n="quiz_generate_btn">Generate Quiz</span>
+                </button>
+              </form>
+
+              <div id="quiz-error-banner" class="error-banner mt-md" hidden></div>
+            </div>
+
+            <!-- Active Quiz Player OR Saved Quizzes -->
+            <div class="quiz-right">
+              <div id="active-quiz-panel" class="panel" hidden></div>
+
+              <div class="panel">
+                <h3 class="panel-title" data-i18n="quiz_saved_title">Saved Quizzes</h3>
+                <div id="saved-quizzes-list" class="saved-quizzes-list">
+                  <div class="empty-state-compact">No quizzes generated yet.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: LEARNING PROGRESS -->
+      <section id="view-progress" class="view" hidden aria-label="Learning Progress">
+        <div class="page-container">
+          <div class="page-header">
+            <div>
+              <h2 class="page-title" data-i18n="progress_title">Learning Progress</h2>
+              <p class="page-subtitle" data-i18n="progress_subtitle">Live statistics from your actual study sessions and quizzes.</p>
+            </div>
+            <button id="refresh-progress-btn" class="btn btn-outline btn-sm" data-i18n="refresh">Refresh</button>
+          </div>
+
+          <!-- Real KPI Grid -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label" data-i18n="kpi_topics">Topics Studied</div>
+              <div id="kpi-topics" class="kpi-value">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label" data-i18n="kpi_questions">Questions Asked</div>
+              <div id="kpi-questions" class="kpi-value">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label" data-i18n="kpi_completed">Completed Lessons</div>
+              <div id="kpi-completed" class="kpi-value">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label" data-i18n="kpi_quiz_avg">Quiz Average</div>
+              <div id="kpi-quiz-avg" class="kpi-value">—</div>
+            </div>
+          </div>
+
+          <div id="progress-content" class="progress-grid">
+            <div class="panel">
+              <h3 class="panel-title" data-i18n="activity_7d">Learning Activity (Last 7 Days)</h3>
+              <div id="activity-chart" class="activity-chart"></div>
+            </div>
+
+            <div class="panel">
+              <h3 class="panel-title" data-i18n="recent_subjects">Recently Studied Subjects</h3>
+              <div id="subjects-list" class="breakdown-list"></div>
+            </div>
+
+            <div class="panel">
+              <h3 class="panel-title" data-i18n="question_types">Question Types &amp; Languages</h3>
+              <div id="breakdown-panel" class="breakdown-split"></div>
+            </div>
+
+            <div class="panel">
+              <h3 class="panel-title" data-i18n="quiz_performance">Quiz Performance</h3>
+              <div id="quiz-attempts-list" class="breakdown-list"></div>
+            </div>
+
+            <div class="panel" style="grid-column: 1 / -1;">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+                <h3 class="panel-title" style="margin:0;">Revision Flashcards (From Missed Quiz Questions)</h3>
+                <span id="streak-badge" class="pill pill-warm" hidden></span>
+              </div>
+              <div id="flashcards-grid" class="flashcards-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Auth Overlay (Sign In / Create Account) -->
+  <div id="auth-overlay" class="modal-backdrop" hidden>
+    <div class="modal-card auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="auth-header">
+        <div class="brand-mark" aria-hidden="true">अ</div>
+        <div>
+          <h2 id="auth-modal-title" style="margin:0;font-size:20px;">Welcome to BhashaLearn</h2>
+          <p style="margin:2px 0 0;font-size:13px;color:var(--ink-muted);">Learn anything in English, తెలుగు, or हिन्दी — privately saved to your account.</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tab-login-btn" type="button" class="auth-tab active">Sign In</button>
+        <button id="tab-register-btn" type="button" class="auth-tab">Create Account</button>
+      </div>
+
+      <form id="auth-form" class="form-stack">
+        <div id="auth-name-group" hidden>
+          <label class="field-label" for="auth-name-input">Full Name</label>
+          <input id="auth-name-input" type="text" class="input-control" placeholder="e.g., Sai Kiran" autocomplete="name" />
+        </div>
+        <div>
+          <label class="field-label" for="auth-email-input">Email</label>
+          <input id="auth-email-input" type="email" class="input-control" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div>
+          <label class="field-label" for="auth-password-input">Password</label>
+          <input id="auth-password-input" type="password" class="input-control" placeholder="At least 6 characters" required minlength="6" autocomplete="current-password" />
+        </div>
+        <div id="auth-error-text" class="error-banner" style="margin:0;" hidden></div>
+        <button id="auth-submit-btn" type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div class="legal-links" style="justify-content:center;margin-top:14px;">
+        <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+        <span>·</span>
+        <a href="/terms" target="_blank" rel="noopener">Terms of Use</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile / Onboarding Modal -->
+  <div id="profile-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <div class="modal-head">
+        <h3 id="profile-modal-title" style="margin:0;">Student Profile &amp; Account</h3>
+        <button id="profile-close-btn" type="button" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="profile-form" class="form-stack">
+        <div>
+          <label class="field-label" for="profile-name-input">Name</label>
+          <input id="profile-name-input" type="text" class="input-control" />
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-label" for="profile-class-input">Class / Degree (optional)</label>
+            <input id="profile-class-input" type="text" class="input-control" placeholder="e.g., 10th, Inter, B.Tech" />
+          </div>
+          <div>
+            <label class="field-label" for="profile-board-input">Board / Exam (optional)</label>
+            <input id="profile-board-input" type="text" class="input-control" placeholder="e.g., CBSE, SSC, JEE" />
+          </div>
+        </div>
+        <div id="profile-usage-box" class="usage-box"></div>
+        <button type="submit" class="btn btn-primary btn-block">Save Profile</button>
+      </form>
+      <div class="modal-footer-split">
+        <button id="logout-btn" type="button" class="btn btn-outline btn-sm">Sign Out</button>
+        <button id="delete-account-btn" type="button" class="btn btn-danger-ghost btn-sm">Delete Account &amp; Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable In-App Dialog Modal (Rename / Confirm / Share Link) -->
+  <div id="dialog-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="modal-head">
+        <h3 id="dialog-title" style="margin:0;">Notice</h3>
+        <button id="dialog-close-btn" type="button" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p id="dialog-message" style="margin:0 0 12px;font-size:14px;color:var(--ink-secondary);"></p>
+      <input id="dialog-input" type="text" class="input-control" style="margin-bottom:14px;" hidden />
+      <div class="modal-actions">
+        <button id="dialog-cancel-btn" type="button" class="btn btn-outline btn-sm">Cancel</button>
+        <button id="dialog-confirm-btn" type="button" class="btn btn-primary btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safe Markdown, Sanitization & Math Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@14.1.2/marked.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/core.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/python.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/javascript.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/java.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/c.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/cpp.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/sql.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/xml.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/css.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/bash.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/json.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js" crossorigin="anonymous"></script>
+
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

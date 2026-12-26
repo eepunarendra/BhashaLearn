@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — BhashaLearn</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body style="overflow:auto;height:auto;">
+  <main style="max-width:780px;margin:40px auto;padding:0 24px 60px;">
+    <a href="/" class="btn btn-outline btn-sm" style="margin-bottom:20px;text-decoration:none;">← Back to BhashaLearn</a>
+    <div class="panel">
+      <h1 style="margin-top:0;">Privacy Policy</h1>
+      <p style="color:var(--ink-muted);font-size:13px;">Last updated: December 2026</p>
+      <h3>1. What we collect</h3>
+      <ul>
+        <li><strong>Account details:</strong> Your name, email address, securely hashed password (salted via Werkzeug/scrypt), and optional class/exam board preference.</li>
+        <li><strong>Study data:</strong> Your chat lessons, quiz attempts, flashcards, uploaded PDF/image extracted text, and learning statistics — strictly isolated to your account.</li>
+      </ul>
+      <h3>2. How AI processing works</h3>
+      <p>Questions, attached study material text, audio recordings (when using the mic), and text-to-speech requests are sent securely to <strong>Sarvam AI</strong> to generate educational responses. We never sell student data or use it for advertising.</p>
+      <h3>3. Data control & deletion</h3>
+      <p>You can delete individual study sessions, attachments, or flashcards anytime. You can permanently delete your entire account and all associated data from your <strong>Profile</strong> menu in the sidebar.</p>
+      <h3>4. Cookies</h3>
+      <p>We use only one essential <code>HttpOnly</code> session cookie to keep you signed in securely, plus local browser storage for UI preferences (theme, language, draft text).</p>
+    </div>
+  </main>
+</body>
+</html>
