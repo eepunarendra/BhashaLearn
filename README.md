@@ -2,6 +2,11 @@
 
 > **Learn Anything in Your Own Language.**
 
+- **Live App:** https://bhashalearn-fc48.onrender.com
+- **Repository:** https://github.com/eepunarendra/BhashaLearn
+
+*(Note: Free Render instances may take ~30–60 seconds to wake up on the first visit after inactivity.)*
+
 BhashaLearn is a full-stack multilingual AI tutoring web application built with **Python (Flask)**, **SQLite**, **Sarvam AI (`sarvam-105b`, `saaras:v3`, `bulbul:v3`, `doc_ai`)**, and clean **HTML/CSS/JavaScript**. It teaches concepts in depth across **English**, **Telugu (తెలుగు)**, and **Hindi (हिन्दी)** — including mixed-script and Romanized questions (**Tenglish** & **Hinglish**).
 
 ---

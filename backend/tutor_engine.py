@@ -466,8 +466,11 @@ def build_system_prompt(
         "include one concise, valid **Mermaid** diagram inside a ` ```mermaid ` fenced code block (use `flowchart TD` or `flowchart LR`, "
         "simple alphanumeric node IDs, and quoted labels if they contain parentheses/special chars). Do NOT add diagrams unnecessarily.\n"
         "- Use LaTeX (`$...$` inline, `$$...$$` display) for mathematical equations.\n"
-        "- When appropriate, finish with a crisp summary table/bullets and one natural next-step offer "
-        "(e.g., diving deeper into a sub-topic, trying a hands-on exercise, or taking a quiz)."
+        "- At the very end of EVERY answer, add a short natural section with **1 or 2 specific, curiosity-building follow-up questions** "
+        "written in the SAME reply language (English, Telugu, or Hindi) to help the student go one step deeper. "
+        "Pace your explanation clearly so it is thorough AND always finishes completely—never run past the end without completing these questions:\n"
+        "  Use a short heading matching the reply language (e.g., `### Next questions to explore`, `### తర్వాత అడగదగిన ప్రశ్నలు`, or `### आगे समझने के लिए प्रश्न`) "
+        "followed by 1–2 bullet points (`- ...?`), each a complete, standalone question the student could click and ask next."
     )
 
 

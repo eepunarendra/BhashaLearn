@@ -13,6 +13,10 @@ services:
         value: "false"
       - key: SARVAM_MODEL
         value: sarvam-105b
+      - key: SARVAM_FAST_MODEL
+        value: sarvam-105b
+      - key: AUTH_REQUIRED
+        value: "false"
       - key: SARVAM_API_KEY
         sync: false
       - key: SECRET_KEY

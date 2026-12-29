@@ -232,7 +232,7 @@
       input.value = defaultValue || "";
       input.readOnly = readOnly;
       confirmBtn.textContent = confirmLabel;
-      confirmBtn.className = `btn btn-sm ${danger ? "btn-primary" : "btn-primary"}`;
+      confirmBtn.className = "btn btn-sm btn-primary";
       confirmBtn.style.background = danger ? "var(--danger)" : "";
       cancelBtn.textContent = readOnly ? "Close" : "Cancel";
       modal.hidden = false;
@@ -1083,6 +1083,53 @@
   // ------------------------------------------------------------------
   // Chat Rendering & Sending
   // ------------------------------------------------------------------
+  function extractFollowUpQuestions(markdown) {
+    const text = String(markdown || "").trim();
+    if (!text) return [];
+    const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+    const tail = lines.slice(-6);
+    const bullets = [];
+    for (let i = tail.length - 1; i >= 0; i--) {
+      const line = tail[i];
+      const match = line.match(/^(?:[-*•]|\d+[\.\)])\s+(.+\?)\s*$/);
+      if (match) {
+        const q = match[1].replace(/\*\*/g, "").replace(/`/g, "").trim();
+        if (q.length >= 8 && q.length <= 180) bullets.unshift(q);
+      } else if (bullets.length > 0) {
+        break;
+      }
+    }
+    if (bullets.length) return bullets.slice(0, 2);
+
+    // Fallback: check the very last line if it's a standalone question
+    const lastLine = (lines[lines.length - 1] || "").replace(/\*\*/g, "").trim();
+    if (lastLine.endsWith("?") && lastLine.length >= 12 && lastLine.length <= 180 && !lastLine.startsWith("#")) {
+      return [lastLine];
+    }
+    return [];
+  }
+
+  function renderFollowUpSuggestions(lastAssistantMsg) {
+    const container = $("messages-container");
+    container.querySelectorAll(".suggested-followups").forEach((el) => el.remove());
+    if (!lastAssistantMsg || lastAssistantMsg.role !== "assistant" || state.isSending) return;
+
+    const questions = extractFollowUpQuestions(lastAssistantMsg.content);
+    if (!questions.length) return;
+
+    const wrap = document.createElement("div");
+    wrap.className = "suggested-followups";
+    questions.forEach((q) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "suggested-followup-btn";
+      btn.innerHTML = `<span>${escapeHtml(q)}</span><span class="sf-arrow" aria-hidden="true">↗</span>`;
+      btn.addEventListener("click", () => sendMessage(q));
+      wrap.appendChild(btn);
+    });
+    container.appendChild(wrap);
+  }
+
   function renderMessages() {
     const welcome = $("welcome-screen");
     const container = $("messages-container");
@@ -1106,6 +1153,7 @@
     });
 
     const last = state.messages[state.messages.length - 1];
+    renderFollowUpSuggestions(last);
     followupBar.hidden = !(last && last.role === "assistant" && !state.isSending);
     updateTopbar();
   }
@@ -2215,6 +2263,11 @@
     $("auth-form").addEventListener("submit", handleAuthSubmit);
     $("open-profile-btn").addEventListener("click", () => openProfileModal(false));
     $("profile-close-btn").addEventListener("click", () => ($("profile-modal").hidden = true));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("profile-modal").hidden) {
+        $("profile-modal").hidden = true;
+      }
+    });
     $("profile-form").addEventListener("submit", handleSaveProfile);
     $("logout-btn").addEventListener("click", handleLogout);
     $("delete-account-btn").addEventListener("click", handleDeleteAccount);
