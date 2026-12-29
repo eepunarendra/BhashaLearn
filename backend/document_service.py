@@ -104,7 +104,16 @@ def _extract_via_sarvam_ocr(
     language_hint: str = "en",
 ) -> str:
     """Use Sarvam Vision OCR (`doc_ai.parse`) for images and scanned PDFs."""
-    bcp47_map = {"en": "en-IN", "te": "te-IN", "hi": "hi-IN"}
+    bcp47_map = {
+        "en": "en-IN",
+        "te": "te-IN",
+        "hi": "hi-IN",
+        "ta": "ta-IN",
+        "kn": "kn-IN",
+        "ml": "ml-IN",
+        "bn": "bn-IN",
+        "mr": "mr-IN",
+    }
     lang_code = bcp47_map.get((language_hint or "en").lower(), "en-IN")
 
     try:

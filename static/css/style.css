@@ -42,7 +42,7 @@
   --radius-lg: 18px;
   --sidebar-width: 276px;
 
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
 }
 
@@ -2182,5 +2182,88 @@ code {
 @media print {
   .suggested-followups {
     display: none !important;
+  }
+}
+
+/* ==========================================================================
+   V2 Polish: Edit & Resend User Messages + Voice Auto-Speak / Speed Controls
+   ========================================================================== */
+.user-msg-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 82%;
+}
+
+.user-msg-wrap .user-bubble {
+  max-width: 100%;
+}
+
+.edit-msg-btn {
+  opacity: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  flex-shrink: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+
+.message-row.user:hover .edit-msg-btn,
+.message-row.user:focus-within .edit-msg-btn {
+  opacity: 1;
+}
+
+.edit-msg-btn:hover {
+  background: var(--bg-muted);
+  color: var(--accent);
+}
+
+.voice-prefs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mini-toggle {
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.mini-toggle:hover,
+.mini-toggle.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mini-select {
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+
+@media (max-width: 780px) {
+  .edit-msg-btn {
+    opacity: 0.7;
   }
 }

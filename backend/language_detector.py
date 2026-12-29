@@ -20,12 +20,22 @@ LANGUAGE_NAMES = {
     "en": "English",
     "te": "Telugu",
     "hi": "Hindi",
+    "ta": "Tamil",
+    "kn": "Kannada",
+    "ml": "Malayalam",
+    "bn": "Bengali",
+    "mr": "Marathi",
 }
 
 LANGUAGE_NATIVE_NAMES = {
     "en": "English",
     "te": "తెలుగు",
     "hi": "हिन्दी",
+    "ta": "தமிழ்",
+    "kn": "ಕನ್ನಡ",
+    "ml": "മലയാളം",
+    "bn": "বাংলা",
+    "mr": "मराठी",
 }
 
 # Explicit language override patterns (case-insensitive)
@@ -76,6 +86,11 @@ _OVERRIDE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
             re.IGNORECASE,
         ),
     ),
+    ("ta", re.compile(r"(?:\b(?:in|into|to)\s+tamil\b|தமிழில்|தமிழ்\s*இல்)", re.IGNORECASE)),
+    ("kn", re.compile(r"(?:\b(?:in|into|to)\s+kannada\b|ಕನ್ನಡದಲ್ಲಿ|ಕನ್ನಡ\s*ದಲ್ಲಿ)", re.IGNORECASE)),
+    ("ml", re.compile(r"(?:\b(?:in|into|to)\s+malayalam\b|മലയാളത്തിൽ)", re.IGNORECASE)),
+    ("bn", re.compile(r"(?:\b(?:in|into|to)\s+bengali\b|\b(?:in|into|to)\s+bangla\b|বাংলায়|বাংলাতে)", re.IGNORECASE)),
+    ("mr", re.compile(r"(?:\b(?:in|into|to)\s+marathi\b|मराठीत|मराठी\s*मध्ये)", re.IGNORECASE)),
 ]
 
 # Weighted Romanized Telugu (Tenglish) vocabulary
@@ -418,20 +433,30 @@ def _find_explicit_override(text: str) -> str | None:
     return None
 
 
-def _count_scripts(text: str) -> tuple[int, int, int]:
-    """Return counts of (telugu_chars, devanagari_chars, latin_chars)."""
-    te_count = 0
-    hi_count = 0
-    en_count = 0
+def _count_scripts(text: str) -> dict[str, int]:
+    """Return character counts across supported Indian & Latin Unicode scripts."""
+    counts = {"te": 0, "hi": 0, "ta": 0, "kn": 0, "ml": 0, "bn": 0, "en": 0}
     for ch in text:
         code = ord(ch)
         if 0x0C00 <= code <= 0x0C7F:
-            te_count += 1
+            counts["te"] += 1
         elif 0x0900 <= code <= 0x097F:
-            hi_count += 1
+            counts["hi"] += 1
+        elif 0x0B80 <= code <= 0x0BFF:
+            counts["ta"] += 1
+        elif 0x0C80 <= code <= 0x0CFF:
+            counts["kn"] += 1
+        elif 0x0D00 <= code <= 0x0D7F:
+            counts["ml"] += 1
+        elif 0x0980 <= code <= 0x09FF:
+            counts["bn"] += 1
         elif ("a" <= ch <= "z") or ("A" <= ch <= "Z"):
-            en_count += 1
-    return te_count, hi_count, en_count
+            counts["en"] += 1
+    return counts
+
+
+_MARATHI_MARKERS = re.compile(r"(?:आहे|नाही|काय|कसे|सांगा|मराठी|माझ्या|तुम्ही|आणि|साठी|मध्ये|किंवा|ळ)")
+_SUPPORTED_CODES = {"auto", "en", "te", "hi", "ta", "kn", "ml", "bn", "mr"}
 
 
 def _score_romanized(text_lower: str, tokens: list[str]) -> tuple[float, float, int, int]:
@@ -485,7 +510,7 @@ def detect_language(
     """
     cleaned = (text or "").strip()
     pref = (preferred_response_language or "auto").strip().lower()
-    if pref not in {"auto", "en", "te", "hi"}:
+    if pref not in _SUPPORTED_CODES:
         pref = "auto"
 
     if not cleaned:
@@ -502,8 +527,11 @@ def detect_language(
         )
 
     explicit_override = _find_explicit_override(cleaned)
-    te_chars, hi_chars, en_chars = _count_scripts(cleaned)
-    total_alpha = te_chars + hi_chars + en_chars
+    counts = _count_scripts(cleaned)
+    te_chars = counts["te"]
+    hi_chars = counts["hi"]
+    en_chars = counts["en"]
+    total_alpha = sum(counts.values())
 
     detected = "en"
     script = "latin"
@@ -513,30 +541,34 @@ def detect_language(
     reason = "Defaulted to English (Latin script)"
 
     # 1. Native Unicode script detection (handles mixed-script technical queries!)
-    if total_alpha > 0 and (te_chars > 0 or hi_chars > 0):
-        te_ratio = te_chars / total_alpha
-        hi_ratio = hi_chars / total_alpha
+    indic_scores = {k: counts[k] for k in ("te", "hi", "ta", "kn", "ml", "bn")}
+    top_indic, top_count = max(indic_scores.items(), key=lambda kv: kv[1])
+    if total_alpha > 0 and top_count > 0:
+        top_ratio = top_count / total_alpha
         en_ratio = en_chars / total_alpha
-
-        if te_chars >= hi_chars and (te_chars >= 2 or te_ratio >= 0.12):
-            detected = "te"
-            is_mixed = en_ratio >= 0.15 or hi_chars >= 3
-            script = "mixed" if is_mixed else "telugu"
-            confidence = min(0.99, 0.78 + te_ratio * 0.22)
+        if top_count >= 2 or top_ratio >= 0.12:
+            if top_indic == "hi" and _MARATHI_MARKERS.search(cleaned):
+                detected = "mr"
+                script_name = "devanagari"
+                label = "Marathi (Devanagari)"
+            else:
+                detected = top_indic
+                script_name = {
+                    "te": "telugu",
+                    "hi": "devanagari",
+                    "ta": "tamil",
+                    "kn": "kannada",
+                    "ml": "malayalam",
+                    "bn": "bengali",
+                }[top_indic]
+                label = LANGUAGE_NAMES[detected]
+            is_mixed = en_ratio >= 0.15
+            script = "mixed" if is_mixed else script_name
+            confidence = min(0.99, 0.78 + top_ratio * 0.22)
             reason = (
-                "Mixed Telugu script + English technical terms"
+                f"Mixed {label} script + English technical terms"
                 if is_mixed
-                else "Telugu Unicode script detected"
-            )
-        elif hi_chars > te_chars and (hi_chars >= 2 or hi_ratio >= 0.12):
-            detected = "hi"
-            is_mixed = en_ratio >= 0.15 or te_chars >= 3
-            script = "mixed" if is_mixed else "devanagari"
-            confidence = min(0.99, 0.78 + hi_ratio * 0.22)
-            reason = (
-                "Mixed Devanagari (Hindi) script + English technical terms"
-                if is_mixed
-                else "Devanagari (Hindi) Unicode script detected"
+                else f"{label} Unicode script detected"
             )
 
     # 2. Romanized Telugu (Tenglish) & Hindi (Hinglish) detection

@@ -1,4 +1,4 @@
-const CACHE_NAME = "bhashalearn-shell-v2";
+const CACHE_NAME = "bhashalearn-shell-v3";
 const SHELL_ASSETS = [
   "/static/css/style.css",
   "/static/js/i18n.js",

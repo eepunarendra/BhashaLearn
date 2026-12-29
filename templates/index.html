@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
 
@@ -139,6 +139,11 @@
               <option value="en">English</option>
               <option value="te">తెలుగు</option>
               <option value="hi">हिन्दी</option>
+              <option value="ta">தமிழ்</option>
+              <option value="kn">ಕನ್ನಡ</option>
+              <option value="ml">മലയാളം</option>
+              <option value="bn">বাংলা</option>
+              <option value="mr">मराठी</option>
             </select>
           </div>
 
@@ -257,6 +262,14 @@
           </form>
           <div class="composer-meta">
             <span id="live-detect-badge" class="detect-badge" hidden></span>
+            <div class="voice-prefs">
+              <button id="auto-speak-btn" type="button" class="mini-toggle" title="Automatically read tutor replies aloud">🔇 Auto-speak</button>
+              <select id="tts-pace-select" class="mini-select" title="Voice playback speed" aria-label="Voice playback speed">
+                <option value="0.85">0.85×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.2">1.2×</option>
+              </select>
+            </div>
             <span class="composer-hint" data-i18n="composer_hint">Enter to send · Shift + Enter for new line</span>
           </div>
         </div>
@@ -319,6 +332,11 @@
                       <option value="en">English</option>
                       <option value="te">తెలుగు (Telugu)</option>
                       <option value="hi">हिन्दी (Hindi)</option>
+                      <option value="ta">தமிழ் (Tamil)</option>
+                      <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                      <option value="ml">മലയാളം (Malayalam)</option>
+                      <option value="bn">বাংলা (Bengali)</option>
+                      <option value="mr">मराठी (Marathi)</option>
                     </select>
                   </div>
                   <div>

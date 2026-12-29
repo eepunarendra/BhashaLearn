@@ -395,24 +395,27 @@ def build_system_prompt(
     target_lang = lang_result.response_language
     target_name = LANGUAGE_NAMES.get(target_lang, "English")
 
-    if target_lang == "te":
-        language_rule = (
-            "Respond strictly in natural, accurate Telugu (తెలుగు script). "
-            "Keep programming code, math symbols, and universally standard technical terms "
-            "accurate—you may put the English technical term in parentheses when it helps clarity "
-            "(e.g., పునరావృతి (Recursion)). Do NOT reply in English unless giving code/identifiers."
-        )
-    elif target_lang == "hi":
-        language_rule = (
-            "Respond strictly in natural, accurate Hindi (देवनागरी script). "
-            "Keep programming code, math symbols, and universally standard technical terms "
-            "accurate—you may put the English technical term in parentheses when it helps clarity "
-            "(e.g., पुनरावर्तन (Recursion)). Do NOT reply in English unless giving code/identifiers."
-        )
-    else:
+    if target_lang == "en":
         language_rule = (
             "Respond in clear, warm, natural English. "
-            "If the student used a Telugu or Hindi word, acknowledge its meaning smoothly if helpful."
+            "If the student used an Indian language word, acknowledge its meaning smoothly if helpful."
+        )
+    else:
+        native_map = {
+            "te": "తెలుగు script",
+            "hi": "देवनागरी script",
+            "ta": "தமிழ் script",
+            "kn": "ಕನ್ನಡ script",
+            "ml": "മലയാളം script",
+            "bn": "বাংলা script",
+            "mr": "देवनागरी script",
+        }
+        script_desc = native_map.get(target_lang, f"{target_name} script")
+        language_rule = (
+            f"Respond strictly in natural, accurate {target_name} ({script_desc}). "
+            "Keep programming code, math symbols, and universally standard technical terms "
+            "accurate—you may put the English technical term in parentheses when it helps clarity. "
+            "Do NOT reply in English unless giving code/identifiers."
         )
 
     mixed_note = ""
@@ -558,6 +561,11 @@ LANGUAGE_TTS_SPEAKERS = {
     "en": "priya",
     "te": "kavitha",
     "hi": "ritu",
+    "ta": "priya",
+    "kn": "priya",
+    "ml": "priya",
+    "bn": "priya",
+    "mr": "ritu",
 }
 _TTS_CACHE_MAX_ITEMS = 80
 
@@ -614,7 +622,16 @@ class SarvamTutorClient:
     # ------------------------------------------------------------------
     @staticmethod
     def _to_bcp47(lang_code: str, allow_unknown: bool = False) -> str:
-        mapping = {"en": "en-IN", "te": "te-IN", "hi": "hi-IN"}
+        mapping = {
+            "en": "en-IN",
+            "te": "te-IN",
+            "hi": "hi-IN",
+            "ta": "ta-IN",
+            "kn": "kn-IN",
+            "ml": "ml-IN",
+            "bn": "bn-IN",
+            "mr": "mr-IN",
+        }
         code = (lang_code or "").strip().lower()
         if code in mapping:
             return mapping[code]
@@ -625,7 +642,7 @@ class SarvamTutorClient:
         if not bcp47:
             return "en"
         prefix = bcp47.split("-")[0].lower()
-        return prefix if prefix in {"en", "te", "hi"} else "en"
+        return prefix if prefix in {"en", "te", "hi", "ta", "kn", "ml", "bn", "mr"} else "en"
 
     @staticmethod
     def _markdown_to_speech_text(markdown: str, max_chars: int = 1400) -> str:
@@ -694,6 +711,7 @@ class SarvamTutorClient:
         text: str,
         language: str = "en",
         speaker: str | None = None,
+        pace: float = 1.0,
     ) -> dict[str, Any]:
         """Convert a tutor reply into spoken MP3 audio using Sarvam AI TTS with LRU caching."""
         client = self._get_client()
@@ -702,12 +720,18 @@ class SarvamTutorClient:
             raise TutorAPIError("There is no readable text to speak for this message.")
 
         lang_key = (language or "en").strip().lower()
-        if lang_key not in {"en", "te", "hi"}:
+        if lang_key not in LANGUAGE_TTS_SPEAKERS:
             lang_key = "en"
+        try:
+            safe_pace = round(max(0.5, min(1.5, float(pace))), 2)
+        except (TypeError, ValueError):
+            safe_pace = 1.0
         bcp47 = self._to_bcp47(lang_key, allow_unknown=False)
         chosen_speaker = speaker or LANGUAGE_TTS_SPEAKERS.get(lang_key, "priya")
 
-        cache_key = hashlib.sha256(f"{bcp47}:{chosen_speaker}:{spoken_text}".encode("utf-8")).hexdigest()
+        cache_key = hashlib.sha256(
+            f"{bcp47}:{chosen_speaker}:{safe_pace}:{spoken_text}".encode("utf-8")
+        ).hexdigest()
         with self._tts_cache_lock:
             cached = self._tts_cache.get(cache_key)
             if cached is not None:
@@ -721,7 +745,7 @@ class SarvamTutorClient:
                 model="bulbul:v3",
                 speaker=voice,
                 output_audio_codec="mp3",
-                pace=1.0,
+                pace=safe_pace,
             )
 
         used_speaker = chosen_speaker
@@ -1070,13 +1094,10 @@ class SarvamTutorClient:
         num_questions = max(2, min(10, int(num_questions)))
         lang_name = LANGUAGE_NAMES.get(language, "English")
 
-        script_note = ""
-        if language == "te":
-            script_note = "Write all questions, options, sample answers, and explanations in natural Telugu (తెలుగు script), keeping code/technical terms accurate."
-        elif language == "hi":
-            script_note = "Write all questions, options, sample answers, and explanations in natural Hindi (देवनागरी script), keeping code/technical terms accurate."
-        else:
+        if language == "en":
             script_note = "Write all questions, options, sample answers, and explanations in clear English."
+        else:
+            script_note = f"Write all questions, options, sample answers, and explanations in natural {lang_name} native script, keeping code/technical terms accurate."
 
         if quiz_type == "mcq":
             type_rule = f"Generate exactly {num_questions} multiple-choice questions (`type`: \"mcq\"). Each must have exactly 4 distinct options and a 0-based `correct_index` (0, 1, 2, or 3)."

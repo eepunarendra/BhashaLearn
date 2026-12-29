@@ -225,6 +225,11 @@ def create_app(config: Config | None = None, tutor_client: SarvamTutorClient | N
                     {"code": "en", "name": "English", "native": "English"},
                     {"code": "te", "name": "Telugu", "native": "తెలుగు"},
                     {"code": "hi", "name": "Hindi", "native": "हिन्दी"},
+                    {"code": "ta", "name": "Tamil", "native": "தமிழ்"},
+                    {"code": "kn", "name": "Kannada", "native": "ಕನ್ನಡ"},
+                    {"code": "ml", "name": "Malayalam", "native": "മലയാളം"},
+                    {"code": "bn", "name": "Bengali", "native": "বাংলা"},
+                    {"code": "mr", "name": "Marathi", "native": "मराठी"},
                 ],
             }
         )
@@ -426,6 +431,23 @@ def create_app(config: Config | None = None, tutor_client: SarvamTutorClient | N
             return jsonify({"error": "No previous question found to regenerate."}), 400
         return jsonify({"removed_user_message": removed})
 
+    @app.post("/api/sessions/<session_id>/truncate-from")
+    @require_auth
+    def truncate_from(session_id: str) -> Any:
+        uid = g.current_user["id"]
+        payload = request.get_json(silent=True) or {}
+        message_id = clean_text(payload.get("message_id"), max_length=80)
+        if not message_id:
+            return jsonify({"error": "Message ID is required."}), 400
+        if not db.truncate_from_message(session_id, message_id, user_id=uid):
+            return jsonify({"error": "Message not found."}), 404
+        return jsonify(
+            {
+                "truncated": True,
+                "messages": db.get_messages(session_id),
+            }
+        )
+
     @app.post("/api/sessions/<session_id>/study-guide")
     @require_auth
     def session_study_guide(session_id: str) -> Any:
@@ -441,7 +463,7 @@ def create_app(config: Config | None = None, tutor_client: SarvamTutorClient | N
         attachments = db.get_session_attachments(session_id, include_text=True, user_id=uid)
         lang = (
             session["response_language"]
-            if session["response_language"] in {"en", "te", "hi"}
+            if session["response_language"] in LANGUAGE_NAMES
             else session["detected_language"]
         )
         try:
@@ -839,9 +861,13 @@ def create_app(config: Config | None = None, tutor_client: SarvamTutorClient | N
         if not text:
             return jsonify({"error": "No text provided for speech."}), 400
         language = normalize_language(payload.get("language"), allow_auto=False)
+        try:
+            pace = float(payload.get("pace", 1.0))
+        except (TypeError, ValueError):
+            pace = 1.0
 
         try:
-            return jsonify(tutor.synthesize_speech(text=text, language=language))
+            return jsonify(tutor.synthesize_speech(text=text, language=language, pace=pace))
         except TutorConfigError as exc:
             return jsonify({"error": str(exc), "error_type": "config_error"}), 503
         except TutorAPIError as exc:
@@ -967,7 +993,7 @@ def create_app(config: Config | None = None, tutor_client: SarvamTutorClient | N
             if raw_lang == "auto":
                 raw_lang = (
                     session["response_language"]
-                    if session["response_language"] in {"en", "te", "hi"}
+                    if session["response_language"] in LANGUAGE_NAMES
                     else session["detected_language"]
                 )
 

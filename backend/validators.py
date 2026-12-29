@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-ALLOWED_LANGUAGES = {"auto", "en", "te", "hi"}
-ALLOWED_CONCRETE_LANGUAGES = {"en", "te", "hi"}
+ALLOWED_LANGUAGES = {"auto", "en", "te", "hi", "ta", "kn", "ml", "bn", "mr"}
+ALLOWED_CONCRETE_LANGUAGES = {"en", "te", "hi", "ta", "kn", "ml", "bn", "mr"}
 ALLOWED_LEVELS = {"beginner", "intermediate", "advanced"}
 ALLOWED_QUIZ_TYPES = {"mcq", "short", "mixed"}
 ALLOWED_DIFFICULTIES = {"easy", "medium", "hard"}

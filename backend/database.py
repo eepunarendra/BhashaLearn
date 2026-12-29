@@ -688,6 +688,29 @@ class Database:
             )
             return {"id": last_user["id"], "content": last_user["content"]}
 
+    def truncate_from_message(
+        self, session_id: str, message_id: str, user_id: str | None = None
+    ) -> bool:
+        """Delete a message and all subsequent messages in a session (for Edit & Resend)."""
+        if user_id is not None and not self.get_session(session_id, user_id=user_id):
+            return False
+        with self.connect() as conn:
+            target = conn.execute(
+                "SELECT rowid AS _rowid, created_at FROM messages WHERE id = ? AND session_id = ?",
+                (message_id, session_id),
+            ).fetchone()
+            if not target:
+                return False
+            conn.execute(
+                "DELETE FROM messages WHERE session_id = ? AND rowid >= ?",
+                (session_id, target["_rowid"]),
+            )
+            conn.execute(
+                "UPDATE sessions SET updated_at = ? WHERE id = ?",
+                (_utc_now(), session_id),
+            )
+            return True
+
     @staticmethod
     def _row_to_session(row: sqlite3.Row) -> dict[str, Any]:
         return {

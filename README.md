@@ -7,16 +7,16 @@
 
 *(Note: Free Render instances may take ~30–60 seconds to wake up on the first visit after inactivity.)*
 
-BhashaLearn is a full-stack multilingual AI tutoring web application built with **Python (Flask)**, **SQLite**, **Sarvam AI (`sarvam-105b`, `saaras:v3`, `bulbul:v3`, `doc_ai`)**, and clean **HTML/CSS/JavaScript**. It teaches concepts in depth across **English**, **Telugu (తెలుగు)**, and **Hindi (हिन्दी)** — including mixed-script and Romanized questions (**Tenglish** & **Hinglish**).
+BhashaLearn is a full-stack multilingual AI tutoring web application built with **Python (Flask)**, **SQLite**, **Sarvam AI (`sarvam-105b`, `saaras:v3`, `bulbul:v3`, `doc_ai`)**, and clean **HTML/CSS/JavaScript**. It teaches concepts in depth across **8 languages** — **English**, **Telugu (తెలుగు)**, **Hindi (हिन्दी)**, **Tamil (தமிழ்)**, **Kannada (ಕನ್ನಡ)**, **Malayalam (മലയാളം)**, **Bengali (বাংলা)**, and **Marathi (मराठी)** — including mixed-script and Romanized questions (**Tenglish** & **Hinglish**).
 
 ---
 
 ## Key Features
 
-- **Personal AI Tutor with Real-Time Streaming** — Streams `sarvam-105b` answers word-by-word over Server-Sent Events (`/api/chat/stream`), complete with **Stop Generating**, **Regenerate**, and auto-saved message drafts.
-- **Voice Tutor (Sarvam AI STT + TTS)** — Speak questions in English, Telugu, or Hindi via the microphone button (`saaras:v3`), and click **🔊 Listen** on any reply for cached, language-specific spoken audio (`bulbul:v3`: `priya` / `kavitha` / `ritu`).
+- **Personal AI Tutor with Real-Time Streaming** — Streams `sarvam-105b` answers word-by-word over Server-Sent Events (`/api/chat/stream`), with **Stop Generating**, **Regenerate**, **Edit & Resend** on any past question, clickable **follow-up question suggestions**, and auto-saved message drafts.
+- **Voice Tutor (Sarvam AI STT + TTS)** — Speak questions via the microphone button (`saaras:v3`), and listen to cached native spoken explanations (`bulbul:v3`) with an **Auto-speak** toggle and adjustable playback speed (`0.85×` / `1×` / `1.2×`).
 - **PDF & Image Upload (with Automatic OCR)** — Upload digital PDFs (extracted fast via `pypdf`) or scanned PDFs & textbook/handwritten photos (`.png`, `.jpg`, `.jpeg`, `.webp`) read via **Sarvam Vision OCR (`doc_ai`)**. Attached notes stay linked to the session for Q&A and quizzes.
-- **Hybrid Multilingual Support** — Detects English, Telugu, and Hindi across native Unicode scripts, Romanized **Tenglish / Hinglish**, mixed technical queries (*"Python లో for loop అంటే ఏంటి?"*), and explicit overrides (*"explain in Telugu"*). Keeps **Interface Language** separate from **Reply Language**.
+- **Hybrid Multilingual Support** — Detects **8 languages** across native Unicode scripts (`EN`, `TE`, `HI`, `TA`, `KN`, `ML`, `BN`, `MR`), Romanized **Tenglish / Hinglish**, mixed technical queries (*"Python లో for loop అంటే ఏంటి?"*), and explicit overrides (*"explain in Tamil"* / *"explain in Telugu"*). Keeps **Interface Language** separate from **Reply Language**.
 - **Adaptive Teaching & Visual Diagrams** — Automatically picks the best approach (`Conceptual`, `Learning Path`, `Programming`, `Mathematics`, `Comparison`, `Exam Prep`, `Practical Guide`, or `Follow-up`) with smooth natural depth progression, **Highlight.js** code blocks, **KaTeX** math, and **Mermaid.js** vector diagrams (with **Save SVG**).
 - **Safe Markdown Rendering** — Uses **Marked.js** and **DOMPurify** so AI-generated content is always safely sanitized.
 - **Export & Share Study Notes** — One-click **Generate PDF Study Guide**, **Download Markdown (`.md`)**, **Print / Save as PDF**, and **Create Shareable Link** (`/shared/<token>`).

@@ -141,12 +141,14 @@ class FakeTutorClient:
         text: str,
         language: str = "en",
         speaker: str | None = None,
+        pace: float = 1.0,
     ) -> dict[str, Any]:
         return {
             "audio_base64": "SUQzBAAAAAA=",
             "mime_type": "audio/mpeg",
-            "language_code": "te-IN" if language == "te" else "en-IN",
+            "language_code": f"{language}-IN" if language != "en" else "en-IN",
             "speaker": speaker or "priya",
+            "pace": pace,
             "cached": False,
         }
 
@@ -235,6 +237,14 @@ class TestLanguageDetector:
         res = detect_language("Explain the main parameter of a Python function to me.")
         assert res.detected_language == "en"
         assert res.is_romanized is False
+
+    def test_extended_indian_languages(self):
+        assert detect_language("பைதான் லூப் என்றால் என்ன?").detected_language == "ta"
+        assert detect_language("ಪೈಥಾನ್ ಲೂಪ್ ಎಂದರೇನು?").detected_language == "kn"
+        assert detect_language("പൈത്തൺ ലൂപ്പ് എന്താണ്?").detected_language == "ml"
+        assert detect_language("পাইথন লুপ কী?").detected_language == "bn"
+        assert detect_language("पायथन लूप म्हणजे काय आहे?").detected_language == "mr"
+        assert detect_language("Explain recursion in Tamil").response_language == "ta"
 
 
 class TestAdaptiveEngine:
@@ -392,15 +402,27 @@ class TestMultiUserRestAPI:
         # Pop last turn for Regenerate
         assert client.post(f"/api/sessions/{sid}/pop-last").status_code == 200
 
-        # Voice STT & TTS
+        # Voice STT & TTS (with custom playback pace)
         stt = client.post(
             "/api/voice/stt",
             data={"audio": (io.BytesIO(b"fake"), "q.webm"), "language": "auto"},
             content_type="multipart/form-data",
         )
         assert stt.status_code == 200
-        tts = client.post("/api/voice/tts", json={"text": "Hello!", "language": "te"})
+        tts = client.post("/api/voice/tts", json={"text": "Hello!", "language": "ta", "pace": 0.85})
         assert tts.status_code == 200
+        assert tts.get_json()["pace"] == 0.85
+
+        # Edit & Resend truncates cleanly from target message
+        c1 = client.post("/api/chat", json={"message": "First turn question"}).get_json()
+        esid = c1["session"]["id"]
+        c2 = client.post("/api/chat", json={"session_id": esid, "message": "Second turn question"}).get_json()
+        trunc = client.post(
+            f"/api/sessions/{esid}/truncate-from",
+            json={"message_id": c2["user_message"]["id"]},
+        )
+        assert trunc.status_code == 200
+        assert len(trunc.get_json()["messages"]) == 2
 
         # PDF attachment + grounding + study guide
         monkeypatch.setattr(

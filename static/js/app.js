@@ -17,6 +17,11 @@
     en: "English",
     te: "తెలుగు",
     hi: "हिन्दी",
+    ta: "தமிழ்",
+    kn: "ಕನ್ನಡ",
+    ml: "മലയാളം",
+    bn: "বাংলা",
+    mr: "मराठी",
     auto: "Auto",
   };
 
@@ -37,6 +42,8 @@
     uiLanguage: localStorage.getItem("bl_ui_lang") || "en",
     responseLanguage: localStorage.getItem("bl_reply_lang") || "auto",
     theme: localStorage.getItem("bl_theme") || "light",
+    autoSpeak: localStorage.getItem("bl_auto_speak") === "1",
+    ttsPace: Number(localStorage.getItem("bl_tts_pace") || "1") || 1,
     aiConfigured: false,
     authRequired: false,
     user: null,
@@ -1163,10 +1170,25 @@
     row.className = `message-row ${msg.role}`;
 
     if (msg.role === "user") {
+      const wrap = document.createElement("div");
+      wrap.className = "user-msg-wrap";
+
+      if (msg.id && msg.id !== "temp-user" && state.activeSession) {
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "edit-msg-btn";
+        editBtn.title = "Edit & resend question";
+        editBtn.setAttribute("aria-label", "Edit and resend question");
+        editBtn.textContent = "✎";
+        editBtn.addEventListener("click", () => editAndResendMessage(msg));
+        wrap.appendChild(editBtn);
+      }
+
       const bubble = document.createElement("div");
       bubble.className = "user-bubble";
       bubble.textContent = msg.content;
-      row.appendChild(bubble);
+      wrap.appendChild(bubble);
+      row.appendChild(wrap);
       return row;
     }
 
@@ -1292,6 +1314,34 @@
     if (state.streamAbortController) {
       state.streamAbortController.abort();
       state.streamAbortController = null;
+    }
+  }
+
+  async function editAndResendMessage(msg) {
+    if (!state.activeSession || state.isSending || !msg || !msg.id) return;
+    const edited = await openDialog({
+      title: "Edit & Resend Question",
+      message: "Updating this question will replace its answer (and any later turns in this lesson).",
+      showInput: true,
+      defaultValue: msg.content,
+      confirmLabel: "Update & Send",
+    });
+    if (edited === null) return;
+    const trimmed = edited.trim();
+    if (!trimmed) {
+      showToast("Question cannot be empty.", true);
+      return;
+    }
+    try {
+      const data = await apiFetch(`/api/sessions/${state.activeSession.id}/truncate-from`, {
+        method: "POST",
+        body: JSON.stringify({ message_id: msg.id }),
+      });
+      state.messages = data.messages || [];
+      renderMessages();
+      await sendMessage(trimmed);
+    } catch (err) {
+      showToast(err.message, true);
     }
   }
 
@@ -1453,6 +1503,10 @@
       setStreamingControls(false);
       renderMessages();
       scrollToBottom(false);
+      if (state.autoSpeak && streamDoneData.assistant_message) {
+        const lastListen = $("messages-container").querySelector(".message-row.assistant:last-of-type .listen-msg-btn");
+        if (lastListen) toggleListenMessage(streamDoneData.assistant_message, lastListen);
+      }
       await loadSessions();
     } catch (err) {
       if (err && err.name === "AbortError") {
@@ -1497,6 +1551,18 @@
     }
   }
 
+  function updateVoicePrefUI() {
+    const autoBtn = $("auto-speak-btn");
+    const paceSel = $("tts-pace-select");
+    if (autoBtn) {
+      autoBtn.classList.toggle("active", state.autoSpeak);
+      autoBtn.textContent = state.autoSpeak ? "🔊 Auto-speak" : "🔇 Auto-speak";
+    }
+    if (paceSel) {
+      paceSel.value = String(state.ttsPace);
+    }
+  }
+
   async function toggleListenMessage(msg, btn) {
     if (state.currentListenBtn === btn && state.currentAudio) {
       stopCurrentAudio();
@@ -1512,6 +1578,7 @@
         body: JSON.stringify({
           text: msg.content,
           language: msg.response_language || "en",
+          pace: state.ttsPace,
         }),
       });
       const audio = new Audio(`data:${data.mime_type || "audio/mpeg"};base64,${data.audio_base64}`);
@@ -2321,6 +2388,16 @@
       sendMessage(input.value);
     });
     $("stop-btn").addEventListener("click", stopStreamingReply);
+    $("auto-speak-btn").addEventListener("click", () => {
+      state.autoSpeak = !state.autoSpeak;
+      localStorage.setItem("bl_auto_speak", state.autoSpeak ? "1" : "0");
+      updateVoicePrefUI();
+      showToast(state.autoSpeak ? "Auto-speak enabled for new replies." : "Auto-speak turned off.");
+    });
+    $("tts-pace-select").addEventListener("change", (e) => {
+      state.ttsPace = Number(e.target.value) || 1;
+      localStorage.setItem("bl_tts_pace", String(state.ttsPace));
+    });
     $("attach-btn").addEventListener("click", () => $("file-upload-input").click());
     $("file-upload-input").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
@@ -2350,6 +2427,7 @@
   async function init() {
     configureMarked();
     applyTheme(state.theme);
+    updateVoicePrefUI();
     setStreamingControls(false);
     bindEvents();
     applyUiLanguage(state.uiLanguage);
